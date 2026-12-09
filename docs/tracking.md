@@ -1,5 +1,9 @@
 # Website tracking
 
+Open **Forms** in the CRM sidebar to search captured submissions by email, host, or page path.
+Workspace members can view the response, open the linked contact, or see the reason filing stopped.
+Use **View form submissions** on a contact to see only submissions linked to that contact.
+
 A first-party script on the customer's own marketing site, a collector in the API,
 and one rule about what it is for: **a form submission becomes a contact.** Page
 views exist to give that contact a story, not to be a web-analytics product.

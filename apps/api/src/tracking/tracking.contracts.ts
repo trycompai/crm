@@ -1,5 +1,32 @@
 import { z } from "zod";
 
+export const formSubmissionsInput = z.object({
+	page: z.number().int().min(1).max(100_000).default(1),
+	q: z.string().trim().max(253).default(""),
+	contactId: z.string().min(1).max(128).optional(),
+});
+
+export type FormSubmissionsInput = z.infer<typeof formSubmissionsInput>;
+
+export const formSubmissionFields = z.record(z.string(), z.string());
+
+export const formSubmissionsOutput = z.object({
+	hasMore: z.boolean(),
+	items: z.array(
+		z.object({
+			id: z.string(),
+			host: z.string(),
+			path: z.string(),
+			email: z.string().nullable(),
+			fields: formSubmissionFields,
+			contactId: z.string().nullable(),
+			filedAt: z.string().nullable(),
+			skipReason: z.string().nullable(),
+			createdAt: z.string(),
+		}),
+	),
+});
+
 export const trackingFlagInput = z.object({
 	flag: z.enum([
 		"crossDomain",

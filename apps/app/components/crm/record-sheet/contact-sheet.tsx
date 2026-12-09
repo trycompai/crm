@@ -25,6 +25,7 @@ import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { TableCell } from "@crm/ui/components/table";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { HandshakeIcon, MailIcon, StarIcon } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { AgentPanel } from "@/components/crm/agent-panel";
 import { InlineCompanyField } from "@/components/crm/company-picker";
@@ -59,6 +60,7 @@ import { hasContactLinks } from "@/lib/social-links";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 import { RecordActions } from "./record-actions";
 import { DealAmount, RecordSheetFrame } from "./record-parts";
 import { useOpenRecord, useRecordSheetView } from "./record-stack";
@@ -268,6 +270,7 @@ function CompanyLink({
 }
 
 function ContactOverview({ contact }: { contact: Contact }) {
+	const workspaceUrl = useWorkspaceUrl();
 	const hasRelationship =
 		contact.relationship.emails > 0 ||
 		contact.relationship.meetings > 0 ||
@@ -292,6 +295,17 @@ function ContactOverview({ contact }: { contact: Contact }) {
 			/>
 
 			<WebsiteActivity contactId={contact.id} />
+			<RecordSection label="Forms">
+				<Button asChild size="sm" variant="outline">
+					<Link
+						href={workspaceUrl(
+							`/forms?${new URLSearchParams({ contactId: contact.id })}`,
+						)}
+					>
+						View form submissions
+					</Link>
+				</Button>
+			</RecordSection>
 		</>
 	);
 }

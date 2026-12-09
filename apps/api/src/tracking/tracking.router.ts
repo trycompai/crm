@@ -16,6 +16,8 @@ import {
 	companyActivityInput,
 	contactActivityInput,
 	cookieLifetimeInput,
+	formSubmissionsInput,
+	formSubmissionsOutput,
 	removeDomainInput,
 	rotateSiteIdOutput,
 	sourcesOutput,
@@ -34,6 +36,14 @@ export class TrackingRouter {
 	constructor(
 		@Inject(TrackingService) private readonly tracking: TrackingService,
 	) {}
+
+	@Query({ input: formSubmissionsInput, output: formSubmissionsOutput })
+	async formSubmissions(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof formSubmissionsInput>,
+	) {
+		return this.tracking.formSubmissions(ctx.user.id, input);
+	}
 
 	@Query({
 		output: trackingSettingsOutput,

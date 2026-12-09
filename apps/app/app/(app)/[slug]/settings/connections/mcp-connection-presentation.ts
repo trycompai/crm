@@ -37,6 +37,17 @@ type Agent = {
 	status: "LIVE" | "PAUSED";
 };
 
+export function mcpDirectoryStatus(
+	connection: Pick<Connection, "status" | "lastErrorCode">,
+): string | null {
+	if (connection.status === "disconnected") return null;
+	if (connection.status === "connecting") return "Connecting";
+	if (connection.status === "error" || connection.lastErrorCode) {
+		return "Needs attention";
+	}
+	return "Connected";
+}
+
 const TOOL_GROUPS = [
 	{
 		kind: "read",

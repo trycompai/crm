@@ -14,6 +14,7 @@ import { WorkspaceSwitcher } from "@crm/ui/components/workspace-switcher";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Building2Icon,
+	ClipboardListIcon,
 	HandshakeIcon,
 	LayoutDashboardIcon,
 	ListChecksIcon,
@@ -65,6 +66,7 @@ const PRIMARY: NavItem[] = [
 		match: "prefix",
 	},
 	{ title: "Contacts", href: "/contacts", icon: UsersIcon, match: "prefix" },
+	{ title: "Forms", href: "/forms", icon: ClipboardListIcon, match: "prefix" },
 	{ title: "Deals", href: "/deals", icon: HandshakeIcon, match: "prefix" },
 	{ title: "Tasks", href: "/tasks", icon: ListChecksIcon, match: "prefix" },
 ];
