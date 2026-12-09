@@ -21,6 +21,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { z } from "zod";
 import { requireSession } from "@/lib/session";
 import { getServerTrpcClient } from "@/lib/trpc/server";
 
@@ -29,6 +30,12 @@ export const metadata: Metadata = { title: "Forms" };
 const dateFormat = new Intl.DateTimeFormat("en", {
 	dateStyle: "medium",
 	timeZone: "UTC",
+});
+
+const formsSearch = z.object({
+	q: z.string().trim().max(253).catch(""),
+	contactId: z.string().min(1).max(128).optional().catch(undefined),
+	page: z.string().pipe(z.coerce.number().int().min(1).max(100_000)).catch(1),
 });
 
 export default function FormsPage(props: PageProps<"/[slug]/forms">) {
@@ -48,18 +55,7 @@ async function FormsInbox({
 		searchParams,
 		requireSession(),
 	]);
-	const q = typeof query.q === "string" ? query.q.trim().slice(0, 253) : "";
-	const contactId =
-		typeof query.contactId === "string" && query.contactId.length <= 128
-			? query.contactId || undefined
-			: undefined;
-	const requestedPage = typeof query.page === "string" ? Number(query.page) : 1;
-	const page =
-		Number.isInteger(requestedPage) &&
-		requestedPage >= 1 &&
-		requestedPage <= 100_000
-			? requestedPage
-			: 1;
+	const { q, page, contactId } = formsSearch.parse(query);
 	const path = `/${slug}/forms`;
 	const result = await getServerTrpcClient().tracking.formSubmissions.query({
 		page,
