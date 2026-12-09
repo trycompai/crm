@@ -30,14 +30,17 @@ import {
 	NotFoundException,
 } from "@nestjs/common";
 import { InjectDatabase } from "../database/database.constants";
-import type {
-	FoundInContainer,
-	SourceRow,
-	TouchSummary,
-	TrackedDomainRow,
-	TrackingSettings,
-	VerifyResult,
-	WebsiteActivity,
+import { FORM_SUBMISSIONS_PAGE_SIZE } from "./tracking.config";
+import {
+	type FormSubmissionsInput,
+	type FoundInContainer,
+	formSubmissionFields,
+	type SourceRow,
+	type TouchSummary,
+	type TrackedDomainRow,
+	type TrackingSettings,
+	type VerifyResult,
+	type WebsiteActivity,
 } from "./tracking.contracts";
 import { TrackingConfigService } from "./tracking-config.service";
 
@@ -47,6 +50,50 @@ export class TrackingService {
 		@InjectDatabase() private readonly db: Db,
 		private readonly config: TrackingConfigService,
 	) {}
+
+	async formSubmissions(
+		userId: string,
+		{ page, q, contactId, unlinked }: FormSubmissionsInput,
+	) {
+		if (!(await this.roleOf(userId))) {
+			throw new ForbiddenException("Only workspace members can view forms.");
+		}
+		const match = {
+			contains: q.replace(/[\\%_]/g, "\\$&"),
+			mode: "insensitive",
+		} as const;
+		const rows = await this.db.formSubmission.findMany({
+			where: {
+				contactId: contactId ?? (unlinked ? null : undefined),
+				OR: q
+					? [{ email: match }, { host: match }, { path: match }]
+					: undefined,
+			},
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+			skip: (page - 1) * FORM_SUBMISSIONS_PAGE_SIZE,
+			take: FORM_SUBMISSIONS_PAGE_SIZE + 1,
+			select: {
+				id: true,
+				host: true,
+				path: true,
+				email: true,
+				fields: true,
+				contactId: true,
+				filedAt: true,
+				skipReason: true,
+				createdAt: true,
+			},
+		});
+		return {
+			hasMore: rows.length > FORM_SUBMISSIONS_PAGE_SIZE,
+			items: rows.slice(0, FORM_SUBMISSIONS_PAGE_SIZE).map((row) => ({
+				...row,
+				fields: formSubmissionFields.parse(row.fields),
+				filedAt: row.filedAt?.toISOString() ?? null,
+				createdAt: row.createdAt.toISOString(),
+			})),
+		};
+	}
 
 	async settings(userId: string): Promise<TrackingSettings> {
 		const [row, domains, latest, pageViews, submissions] = await Promise.all([

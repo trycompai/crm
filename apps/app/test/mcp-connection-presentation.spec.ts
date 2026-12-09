@@ -1,5 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { presentMcpConnection } from "../app/(app)/[slug]/settings/connections/mcp-connection-presentation";
+import {
+	mcpDirectoryStatus,
+	presentMcpConnection,
+} from "../app/(app)/[slug]/settings/connections/mcp-connection-presentation";
+
+test("the connection directory shows errors and ongoing setup", () => {
+	expect(mcpDirectoryStatus({ status: "error", lastErrorCode: null })).toBe(
+		"Needs attention",
+	);
+	expect(
+		mcpDirectoryStatus({ status: "connecting", lastErrorCode: null }),
+	).toBe("Connecting");
+	expect(
+		mcpDirectoryStatus({ status: "connected", lastErrorCode: "invalid_token" }),
+	).toBe("Needs attention");
+	expect(mcpDirectoryStatus({ status: "connected", lastErrorCode: null })).toBe(
+		"Connected",
+	);
+	expect(
+		mcpDirectoryStatus({ status: "disconnected", lastErrorCode: null }),
+	).toBeNull();
+});
 
 const tools = [
 	{

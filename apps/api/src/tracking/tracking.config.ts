@@ -1,0 +1,1 @@
+export const FORM_SUBMISSIONS_PAGE_SIZE = 25;

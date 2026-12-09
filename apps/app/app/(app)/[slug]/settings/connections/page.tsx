@@ -12,6 +12,7 @@ import { requireSession } from "@/lib/session";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { AddConnectionDialog } from "./add-connection-dialog";
 import { ConnectionPage, ConnectionPageLoading } from "./connection-page";
+import { mcpDirectoryStatus } from "./mcp-connection-presentation";
 
 export const metadata: Metadata = { title: "Connections" };
 
@@ -42,15 +43,18 @@ async function ConnectionsSettingsPageContent({
 	]);
 	const mcpRows = mcp.entries.flatMap((entry) => {
 		const vendor = vendorBySlug(entry.slug);
-		if (!vendor || entry.connection?.status !== "connected") return [];
+		const connection = entry.connection;
+		if (!vendor || !connection) return [];
+		const status = mcpDirectoryStatus(connection);
+		if (!status) return [];
 
 		return [
 			{
 				name: vendor.name,
-				status: "Connected",
+				status,
 				bringsIn: vendor.presentation.bringsIn,
 				sends:
-					entry.connection.accessMode === "read_write"
+					connection.accessMode === "read_write"
 						? vendor.presentation.sendsReadWrite
 						: vendor.presentation.sendsReadOnly,
 				href: `/${slug}/settings/connections/${vendor.slug}`,
@@ -179,7 +183,14 @@ async function ConnectionsSettingsPageContent({
 			<AddConnectionDialog
 				slug={slug}
 				open={dialogOpen}
-				connected={rows.map((row) => row.name)}
+				connected={rows
+					.filter((row) => !mcpRows.includes(row))
+					.map((row) => row.name)
+					.concat(
+						mcp.entries
+							.filter((entry) => entry.connection?.status === "connected")
+							.map((entry) => entry.name),
+					)}
 				mcpConfigured={mcp.configured}
 				canManageMcp={mcp.canManage}
 				mcpProviders={vendors.map((vendor) => ({
