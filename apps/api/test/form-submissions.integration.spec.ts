@@ -98,3 +98,14 @@ test("refuses requests without a workspace membership", async () => {
 		service.formSubmissions(`outsider-${id}`, { page: 1, q: host }),
 	).rejects.toThrow("Only workspace members can view forms.");
 });
+
+test("filters out linked contacts before paginating", async () => {
+	const result = await service.formSubmissions(userId, {
+		page: 1,
+		q: host,
+		unlinked: true,
+	});
+	expect(result.items).toHaveLength(FORM_SUBMISSIONS_PAGE_SIZE);
+	expect(result.items.every((item) => item.contactId === null)).toBe(true);
+	expect(result.hasMore).toBe(false);
+});

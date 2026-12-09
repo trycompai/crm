@@ -4,6 +4,7 @@ export const formSubmissionsInput = z.object({
 	page: z.number().int().min(1).max(100_000).default(1),
 	q: z.string().trim().max(253).default(""),
 	contactId: z.string().min(1).max(128).optional(),
+	unlinked: z.boolean().optional(),
 });
 
 export type FormSubmissionsInput = z.infer<typeof formSubmissionsInput>;

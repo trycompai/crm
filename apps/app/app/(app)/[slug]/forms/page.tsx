@@ -35,6 +35,7 @@ const dateFormat = new Intl.DateTimeFormat("en", {
 const formsSearch = z.object({
 	q: z.string().trim().max(253).catch(""),
 	contactId: z.string().min(1).max(128).optional().catch(undefined),
+	unlinked: z.literal("1").optional().catch(undefined),
 	page: z
 		.string()
 		.pipe(z.coerce.number<string>().int().min(1).max(100_000))
@@ -58,17 +59,30 @@ async function FormsInbox({
 		searchParams,
 		requireSession(),
 	]);
-	const { q, page, contactId } = formsSearch.parse(query);
+	const {
+		q,
+		page,
+		contactId,
+		unlinked: unlinkedParam,
+	} = formsSearch.parse(query);
+	const unlinked = !contactId && unlinkedParam === "1";
 	const path = `/${slug}/forms`;
 	const result = await getServerTrpcClient().tracking.formSubmissions.query({
 		page,
 		q,
 		contactId,
+		unlinked,
 	});
 	const filters = new URLSearchParams();
 	if (contactId) filters.set("contactId", contactId);
-	const clearSearchUrl = contactId ? `${path}?${filters}` : path;
+	if (unlinked) filters.set("unlinked", "1");
+	const formsUrl = (params: URLSearchParams) =>
+		params.size ? `${path}?${params}` : path;
+	const clearSearchUrl = formsUrl(filters);
 	if (q) filters.set("q", q);
+	const toggleFilter = new URLSearchParams(filters);
+	if (unlinked) toggleFilter.delete("unlinked");
+	else toggleFilter.set("unlinked", "1");
 	const pageUrl = (number: number) =>
 		`${path}?${new URLSearchParams([...filters, ["page", String(number)]])}`;
 
@@ -99,6 +113,7 @@ async function FormsInbox({
 					{contactId && (
 						<input type="hidden" name="contactId" value={contactId} />
 					)}
+					{unlinked && <input type="hidden" name="unlinked" value="1" />}
 					<Input
 						aria-label="Search submissions"
 						name="q"
@@ -116,6 +131,15 @@ async function FormsInbox({
 							<Link href={clearSearchUrl}>Clear search</Link>
 						</Button>
 					)}
+					{!contactId && (
+						<Button asChild variant="outline">
+							<Link href={formsUrl(toggleFilter)}>
+								{unlinked
+									? "Show all submissions"
+									: "Show submissions without a contact"}
+							</Link>
+						</Button>
+					)}
 				</form>
 				{result.items.length === 0 ? (
 					<p className="text-sm text-muted-foreground">
@@ -125,7 +149,9 @@ async function FormsInbox({
 								? "There are no submissions on this page."
 								: contactId
 									? "This contact has no linked form submissions."
-									: "Website form submissions appear here after tracking captures them."}
+									: unlinked
+										? "No submissions without a contact."
+										: "Website form submissions appear here after tracking captures them."}
 					</p>
 				) : (
 					<Table aria-label="Form submissions">

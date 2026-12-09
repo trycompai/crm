@@ -53,7 +53,7 @@ export class TrackingService {
 
 	async formSubmissions(
 		userId: string,
-		{ page, q, contactId }: FormSubmissionsInput,
+		{ page, q, contactId, unlinked }: FormSubmissionsInput,
 	) {
 		if (!(await this.roleOf(userId))) {
 			throw new ForbiddenException("Only workspace members can view forms.");
@@ -64,7 +64,7 @@ export class TrackingService {
 		} as const;
 		const rows = await this.db.formSubmission.findMany({
 			where: {
-				contactId,
+				contactId: contactId ?? (unlinked ? null : undefined),
 				OR: q
 					? [{ email: match }, { host: match }, { path: match }]
 					: undefined,
