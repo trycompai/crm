@@ -35,7 +35,10 @@ const dateFormat = new Intl.DateTimeFormat("en", {
 const formsSearch = z.object({
 	q: z.string().trim().max(253).catch(""),
 	contactId: z.string().min(1).max(128).optional().catch(undefined),
-	page: z.string().pipe(z.coerce.number().int().min(1).max(100_000)).catch(1),
+	page: z
+		.string()
+		.pipe(z.coerce.number<string>().int().min(1).max(100_000))
+		.catch(1),
 });
 
 export default function FormsPage(props: PageProps<"/[slug]/forms">) {
